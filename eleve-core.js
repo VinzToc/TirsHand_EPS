@@ -37,7 +37,7 @@ const ELEVE={
   const o=await EPS.exportXLSX({ids:[e.id],apps:appIds,sansEleves:!!(appIds&&appIds.length)});
   EPS.downloadXLSX(o,'Mes_donnees_EPS_'+e.nom.replace(/[^\w-]+/g,'_')+'_'+e.prenom.replace(/[^\w-]+/g,'_')+'.xlsx')},
  async importer(file){const r=await EPS.importXLSX(await file.arrayBuffer(),file.name,{creer:true});
-  if(!r.ids.length)throw new Error("Aucun élève ni aucune saisie reconnus dans ce fichier (fichier issu d'Applis EPS Élèves attendu).");
+  if(!r.ids.length)throw new Error("Aucun élève ni aucune saisie reconnus dans ce fichier (fichier issu d'MesAppsEPS Élève attendu).");
   lsSet(K,r.ids[0]);lsSet(KA,null);document.dispatchEvent(new Event('eleve-change'));return{eleve:await ELEVE.courant(),apps:r.apps,multi:r.ids.length>1}},
  async effacerApp(appId){const id=lsGet(K);if(!id)return false;const e=(await EPS.all()).find(x=>x.id===id);if(!e||!e.ext||!e.ext[appId])return false;
   delete e.ext[appId];const d=await EPS.open();await new Promise((ok,ko)=>{const t=d.transaction('eleves','readwrite');t.objectStore('eleves').put(e);t.oncomplete=ok;t.onerror=()=>ko(t.error)});document.dispatchEvent(new Event('eleve-change'));return true},
