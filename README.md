@@ -6,4 +6,4 @@ Appli EPS (handball, Première) : pendant le match, l'équipe note chaque tir (z
 - Données stockées uniquement sur l'appareil, export .xlsx pour le professeur (MesAppsEPS Prof).
 - Vidéo différée sans enregistrement.
 
-Portail : [MesAppsEPS Élève](https://vinztoc.github.io/Applis_EPS_Eleves/)
+Portail : [MesAppsEPS Élève](https://vinztoc.github.io/MesAppsEPS_Eleve/)
