@@ -1,6 +1,6 @@
 {
-  "name": "TirsHand",
-  "short_name": "TirsHand",
+  "name": "TirsHand Élève",
+  "short_name": "TirsHand Élève",
   "description": "Carte de tirs et projet tactique en handball (EPS)",
   "start_url": "./",
   "scope": "./",

@@ -407,6 +407,7 @@ function rendreBilan() {
       </div>`;
     }
     h += `<button class="btn btn-accent btn-large" id="sauver-bilan">💾 Enregistrer le bilan et le projet</button>`;
+    h += `<div class="ligne-boutons"><button class="btn" id="qr-bilan">📲 Envoyer au prof (QR code)</button></div>`;
   }
   el.innerHTML = h;
 
@@ -432,6 +433,7 @@ function rendreBilan() {
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => { m.coeval.applique = b.dataset.ap; garder(rendreBilan); });
   el.querySelectorAll('[data-co]').forEach(b => b.onclick = () => { m.coeval.conseil = b.dataset.co; garder(rendreBilan); });
   $('#sauver-bilan', el).onclick = () => sauverBilan(m);
+  $('#qr-bilan', el).onclick = ouvrirQR;
 
   function garder(fn) { const y = window.scrollY; sauverMeta(); fn(); window.scrollTo(0, y); }
 }
@@ -496,8 +498,9 @@ function rendreCarnet() {
   }
 
   h += `<div class="carte"><h2>📤 Pour le professeur</h2>
-    <p class="aide">Le fichier contient tes tirs et tes bilans. Remets-le au professeur.</p>
-    <button class="btn btn-accent btn-large" id="exporter">📤 Exporter mes résultats (.xlsx)</button>
+    <p class="aide">Deux façons de transmettre tes tirs et tes bilans : montrer ton <b>QR code</b> au professeur (il le scanne avec sa tablette), ou lui remettre ton fichier.</p>
+    <button class="btn btn-accent btn-large" id="qr-carnet">📲 QR code pour le prof</button>
+    <div class="ligne-boutons"><button class="btn" id="exporter">📤 Exporter mes résultats (.xlsx)</button></div>
     <div class="ligne-boutons"><button class="btn btn-danger" id="effacer-app">🗑️ Effacer les données de l'appli</button></div>
   </div>`;
   el.innerHTML = h;
@@ -513,6 +516,7 @@ function rendreCarnet() {
     } catch (x) { toast('⚠️ ' + esc(x.message || 'Export impossible : aucune donnée enregistrée.')); }
   };
   $('#effacer-app', el).onclick = effacerTout;
+  $('#qr-carnet', el).onclick = ouvrirQR;
 }
 
 function graphique(L) {
@@ -626,6 +630,83 @@ function initVideo() {
   window.addEventListener('pagehide', videoEffacer);
 }
 
+/* ───────── QR code élève → professeur ─────────
+   Texte : « TIRSHAND1 » + JSON {e:[nom,prénom,classe], p:n° du QR, t:nombre de QR,
+     m:[[date, match, tirs, n°s, bilan], …]}
+   - tirs : une lettre par tir = ALPH[zone*9 + type*3 + résultat] (ordre des listes ZONES, TYPES, RES)
+   - n°s : 0 si les tirs sont numérotés 1, 2, 3… ; sinon la liste des numéros
+   - bilan : 0 ou [score, projet tactique, co-évaluation]
+   Rien ne passe par Internet : le professeur scanne l'écran avec TirsHand Prof. */
+const QRP = 'TIRSHAND1';
+const ALPH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01';
+const QR_MAX = 600; // caractères par QR : reste lisible par la caméra d'une tablette
+
+async function paquetsQR() {
+  const e = await ELEVE.courant(); if (!e) return [];
+  const rows = (await ELEVE.donnees())[APP] || [];
+  const M = new Map();
+  for (const l of rows) {
+    if (!l.Date || !l.Match) continue;
+    const k = l.Date + '|' + l.Match;
+    if (!M.has(k)) M.set(k, { date: l.Date, match: l.Match, tirs: [], bilan: 0 });
+    const m = M.get(k);
+    if (l['N° tir'] === 'Bilan') m.bilan = [l.Score || '', l['Projet tactique'] || '', l['Co-évaluation'] || ''];
+    else {
+      const z = ZONES.indexOf(l.Zone), t = TYPES.indexOf(l['Type de tir']), r = RES.indexOf(l['Résultat']);
+      if (z >= 0 && t >= 0 && r >= 0) m.tirs.push({ n: +l['N° tir'], c: ALPH[z * 9 + t * 3 + r] });
+    }
+  }
+  const items = [...M.values()].filter(m => m.tirs.length || m.bilan).map(m => {
+    m.tirs.sort((a, b) => a.n - b.n);
+    const suite = m.tirs.every((x, i) => x.n === i + 1);
+    return [m.date, m.match, m.tirs.map(x => x.c).join(''), suite ? 0 : m.tirs.map(x => x.n), m.bilan];
+  });
+  const ident = [e.nom, e.prenom, e.classe || ''];
+  const pages = []; let cur = [];
+  for (const it of items) {
+    if (cur.length && JSON.stringify({ e: ident, p: 99, t: 99, m: cur.concat([it]) }).length > QR_MAX) { pages.push(cur); cur = []; }
+    cur.push(it);
+  }
+  if (cur.length) pages.push(cur);
+  return pages.map((m, i) => ({ texte: QRP + JSON.stringify({ e: ident, p: i + 1, t: pages.length, m }), nb: m.length, nom: `${e.prenom} ${String(e.nom).toUpperCase()}` }));
+}
+
+function dessinerQR(cv, texte) {
+  const q = qrcode(0, 'L');
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+  q.addData(texte); q.make();
+  const n = q.getModuleCount(), m = Math.max(2, Math.floor(400 / (n + 8))), T = m * (n + 8);
+  cv.width = cv.height = T;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, T, T); x.fillStyle = '#0a1428';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect((c + 4) * m, (r + 4) * m, m, m);
+}
+
+let QP = [], qi = 0, verrouEcran = null;
+function montrerPageQR() {
+  const p = QP[qi];
+  dessinerQR($('#qr-canvas'), p.texte);
+  $('#qr-nom').textContent = `${p.nom} · ${p.nb} match${p.nb > 1 ? 's' : ''}`;
+  $('#qr-nav').hidden = $('#qr-aide-pages').hidden = QP.length < 2;
+  $('#qr-page').textContent = `${qi + 1} / ${QP.length}`;
+}
+async function ouvrirQR() {
+  const e = await ELEVE.demander();
+  if (!e) return toast('Identifie-toi (nom, prénom, classe) pour envoyer tes résultats au professeur.');
+  await charger();
+  QP = await paquetsQR();
+  if (!QP.length) return toast('Aucun tir enregistré à envoyer pour l\'instant.');
+  qi = 0; montrerPageQR(); $('#qr').showModal();
+  try { if (navigator.wakeLock) verrouEcran = await navigator.wakeLock.request('screen'); } catch (x) { verrouEcran = null; }
+}
+function initQR() {
+  const fermer = () => { if ($('#qr').open) $('#qr').close(); };
+  $('#qr-fermer').onclick = fermer;
+  $('#qr').addEventListener('close', () => { try { verrouEcran && verrouEcran.release(); } catch (x) { /* rien */ } verrouEcran = null; });
+  $('#qr-prec').onclick = () => { qi = (qi + QP.length - 1) % QP.length; montrerPageQR(); };
+  $('#qr-suiv').onclick = () => { qi = (qi + 1) % QP.length; montrerPageQR(); };
+}
+
 /* ───────── Navigation ───────── */
 let ecran = 'match';
 function montrer(nom) {
@@ -645,7 +726,7 @@ async function init() {
   $('#lien-confid').onclick = () => $('#confid').showModal();
   $('#confid [data-fermer]').onclick = () => $('#confid').close();
   $('#btn-effacer-tout').onclick = effacerTout;
-  initVideo();
+  initVideo(); initQR();
   ELEVE.bandeau($('#bandeau'));
   document.addEventListener('eleve-change', async () => { await charger(); toutRendre(); });
   await charger();

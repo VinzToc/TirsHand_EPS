@@ -141,3 +141,11 @@ textarea,select,input[type=text]{width:100%;font:inherit;font-size:1rem;border-r
   .g4{grid-template-columns:repeat(2,1fr)}
   .terrain .nom{font-size:17px}
 }
+
+/* QR code élève → prof */
+.qr-fenetre{text-align:center}
+#qr-canvas{width:100%;max-width:400px;height:auto;image-rendering:pixelated;border-radius:12px;display:block;margin:8px auto;background:#fff}
+.qr-nom{font-weight:900;font-size:1.1rem;margin:6px 0}
+#qr-nav{align-items:center;justify-content:center}
+#qr-nav .btn{flex:0 0 auto;min-width:64px}
+.qr-page{font-size:1.2rem;min-width:70px}

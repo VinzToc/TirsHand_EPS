@@ -1,5 +1,13 @@
 [
   {
+    "v": "1.1.0",
+    "date": "2026-12-08",
+    "items": [
+      "Nouveau bouton « 📲 QR code pour le prof » (onglet Carnet et fin du Bilan) : ton professeur scanne ton écran avec TirsHand Prof et récupère tes tirs et tes bilans, sans fichier ni connexion Internet. Si tes résultats tiennent sur plusieurs QR codes, passe de l'un à l'autre avec les flèches.",
+      "Nouveau logo avec la mention « Élève » (l'appli du professeur a le sien, avec la mention « Prof »)."
+    ]
+  },
+  {
     "v": "1.0.13",
     "date": "2026-12-06",
     "items": [

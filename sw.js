@@ -9,6 +9,7 @@ const FICHIERS = ['footer.js','portail-barre.js','nouveautes.js','nouveautes.jso
   './style.css',
   './eps-core.js',
   './eleve-core.js',
+  './lib/qrcode-generator-1.4.4.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
