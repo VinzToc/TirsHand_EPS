@@ -1,5 +1,12 @@
 [
   {
+    "v": "1.1.1",
+    "date": "2026-12-09",
+    "items": [
+      "Sauvegarde automatique : si tu as choisi un dossier de sauvegarde dans MesAppsEPS Élève (ordinateur, Chrome ou Edge), l'appli y enregistre maintenant elle-même ta sauvegarde dès que tes données changent. Appuie sur « Reprendre » dans le petit bandeau si le navigateur te le demande."
+    ]
+  },
+  {
     "v": "1.1.0",
     "date": "2026-12-08",
     "items": [
