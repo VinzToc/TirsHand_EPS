@@ -1,5 +1,12 @@
 [
   {
+    "v": "1.1.1",
+    "date": "2026-12-11",
+    "items": [
+      "Nouveau bouton « 📱 QR pour mon prof » dans l'en-tête : il affiche un QR code (qui défile s'il est gros) que le professeur scanne pour récupérer tes données, sans fichier."
+    ]
+  },
+  {
     "v": "1.1.0",
     "date": "2026-12-08",
     "items": [
