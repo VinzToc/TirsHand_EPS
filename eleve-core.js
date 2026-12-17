@@ -22,7 +22,31 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return mem[k]||null}
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){mem[k]=v}};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pub=e=>e?{id:e.id,nom:e.nom,prenom:e.prenom,classe:e.classe}:null;
+/* Liste des classes transmise par le professeur dans le lien / QR du portail (#classes=2MRC2|3A|…) : noms de classes uniquement */
+const KC='EPS_CLASSES_PROF';
+const nettoyer=l=>(Array.isArray(l)?l:[]).map(x=>String(x).trim()).filter(x=>x&&x.length<=30);
+const listeClasses=()=>{try{const l=JSON.parse(lsGet(KC)||'[]');return Array.isArray(l)?l.filter(x=>typeof x==='string'&&x):[]}catch(e){return[]}};
+/* FUSION : les classes reçues (lien, QR) s'ajoutent à celles déjà mémorisées (élève ayant plusieurs professeurs) */
+const fusionClasses=l=>{l=nettoyer(l);if(!l.length)return listeClasses();const u=[...new Set([...listeClasses(),...l])].sort((x,y)=>x.localeCompare(y,'fr',{numeric:true})).slice(0,300);lsSet(KC,JSON.stringify(u));return u};
+/* Liste des classes transmise par le professeur dans le lien / QR du portail (#classes=2MRC2|3A|…) : noms de classes uniquement. Le paramètre est retiré de l'adresse après lecture (un rechargement ne le réimporte pas). */
+try{const m=/[#&?]classes=([^&]*)/.exec(location.hash)||/[?&]classes=([^&]*)/.exec(location.search);if(m){fusionClasses(decodeURIComponent(m[1]).split('|').slice(0,300));
+ try{const h=location.hash.replace(/([#&])classes=[^&]*&?/,'$1').replace(/[#&]$/,''),q=location.search.replace(/([?&])classes=[^&]*&?/,'$1').replace(/[?&]$/,'');history.replaceState(history.state,'',location.pathname+q+h)}catch(e){}}}catch(e){}
 const ELEVE={
+ classes:listeClasses,
+ definirClasses(l){fusionClasses(l);return listeClasses()},
+ viderClasses(){try{localStorage.removeItem(KC)}catch(e){}},
+
+ /* remplace le champ texte « classe » par un menu des classes du professeur (+ « Autre classe… »), s'il en a transmis une liste. Rappelable : met le menu à jour, ou rétablit le champ texte si la liste a été vidée. */
+ champClasse(inp){if(!inp)return;const L=listeClasses();
+  if(inp._sel){const sel=inp._sel;if(!L.length){sel.remove();inp._sel=null;inp.style.display=inp._aff||'';return}
+   const v=sel.value;sel.innerHTML='<option value="">— Choisis ta classe —</option>'+L.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')+'<option value="__autre">Autre classe…</option>';
+   sel.value=(v==='__autre'||L.includes(v))?v:'';return}
+  if(!L.length)return;const sel=document.createElement('select');sel.className=inp.className;sel.setAttribute('style',inp.getAttribute('style')||'');sel.setAttribute('aria-label','Classe');
+  sel.innerHTML='<option value="">— Choisis ta classe —</option>'+L.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')+'<option value="__autre">Autre classe…</option>';
+  const aff=inp.style.display;inp._aff=aff;inp._sel=sel;inp.parentNode.insertBefore(sel,inp);inp.style.display='none';inp.placeholder='Ta classe';
+  if(inp.value&&L.includes(inp.value))sel.value=inp.value;
+  sel.onchange=()=>{if(sel.value==='__autre'){inp.style.display=aff;inp.value='';inp.focus()}else{inp.style.display='none';inp.value=sel.value}};
+  if(inp.form)inp.form.addEventListener('reset',()=>setTimeout(()=>{if(inp._sel){sel.value='';inp.style.display='none'}inp.value=''}))},
  async courant(){const id=lsGet(K);if(!id)return null;return pub((await EPS.all()).find(e=>e.id===id))},
  sansIdentification(){return lsGet(KA)==='1'},
  async definir(x){const nom=(x.nom||'').trim(),prenom=(x.prenom||'').trim();if(!nom||!prenom)throw new Error('Nom et prénom obligatoires.');
@@ -37,7 +61,7 @@ const ELEVE={
   const o=await EPS.exportXLSX({ids:[e.id],apps:appIds,sansEleves:!!(appIds&&appIds.length)});
   EPS.downloadXLSX(o,'Mes_donnees_EPS_'+e.nom.replace(/[^\w-]+/g,'_')+'_'+e.prenom.replace(/[^\w-]+/g,'_')+'.xlsx')},
  async importer(file){const r=await EPS.importXLSX(await file.arrayBuffer(),file.name,{creer:true});
-  if(!r.ids.length)throw new Error("Aucun élève ni aucune saisie reconnus dans ce fichier (fichier issu d'MesAppsEPS Élève attendu).");
+  if(!r.ids.length)throw new Error("Aucun élève ni aucune saisie reconnus dans ce fichier (fichier issu de MesAppsEPS Élève attendu).");
   lsSet(K,r.ids[0]);lsSet(KA,null);document.dispatchEvent(new Event('eleve-change'));return{eleve:await ELEVE.courant(),apps:r.apps,multi:r.ids.length>1}},
  async effacerApp(appId){const id=lsGet(K);if(!id)return false;const e=(await EPS.all()).find(x=>x.id===id);if(!e||!e.ext||!e.ext[appId])return false;
   delete e.ext[appId];const d=await EPS.open();await new Promise((ok,ko)=>{const t=d.transaction('eleves','readwrite');t.objectStore('eleves').put(e);t.oncomplete=ok;t.onerror=()=>ko(t.error)});document.dispatchEvent(new Event('eleve-change'));return true},
@@ -49,7 +73,7 @@ const ELEVE={
    <div id="em" style="color:#c0392b;font-weight:700;min-height:1.2em"></div>
    <button style="width:100%;border:0;border-radius:14px;padding:12px;font-weight:800;color:#fff;font-size:1rem;background:linear-gradient(#1f8bff,#0040d0);cursor:pointer">✅ Valider</button>
    <button type="button" id="sx" style="width:100%;margin-top:8px;border:0;border-radius:14px;padding:11px;font-weight:700;color:#fff;background:linear-gradient(#9aa4b5,#6b7587);cursor:pointer">Continuer sans m'identifier (rien ne sera enregistré)</button></form>`;
-  document.body.appendChild(ov);const f=ov.querySelector('form');
+  document.body.appendChild(ov);const f=ov.querySelector('form');ELEVE.champClasse(f.classe);
   f.onsubmit=async ev=>{ev.preventDefault();try{const e=await ELEVE.definir({nom:f.nom.value,prenom:f.prenom.value,classe:f.classe.value});ov.remove();res(e)}catch(x){ov.querySelector('#em').textContent=x.message}};
   ov.querySelector('#sx').onclick=()=>{lsSet(KA,'1');ov.remove();res(null)}})},
  async bandeau(el){const draw=async()=>{const e=await ELEVE.courant();

@@ -1,9 +1,23 @@
 [
   {
-    "v": "1.1.2",
+    "v": "1.1.4",
     "date": "2026-12-09",
     "items": [
       "Sauvegarde automatique : si un dossier de sauvegarde est choisi dans MesAppsEPS Élève (ordinateur, Chrome ou Edge), l'appli y enregistre maintenant elle-même la sauvegarde complète dès que tes données changent. Un petit bandeau « Reprendre » s'affiche si le navigateur demande de réautoriser le dossier."
+    ]
+  },
+  {
+    "v": "1.1.3",
+    "date": "2026-12-17",
+    "items": [
+      "Les classes reçues de plusieurs professeurs s’additionnent dans le menu de choix de classe (au lieu de se remplacer). Le portail élève propose aussi un bouton « 🗑 Vider la liste des classes »."
+    ]
+  },
+  {
+    "v": "1.1.2",
+    "date": "2026-12-17",
+    "items": [
+      "À la première ouverture, tu choisis ta classe dans la liste de ton professeur (reçue par son lien ou son QR code) au lieu de la taper. Bouton « Recevoir les classes de mon prof (QR) » si besoin."
     ]
   },
   {
