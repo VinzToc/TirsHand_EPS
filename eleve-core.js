@@ -24,18 +24,29 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const pub=e=>e?{id:e.id,nom:e.nom,prenom:e.prenom,classe:e.classe}:null;
 /* Liste des classes transmise par le professeur dans le lien / QR du portail (#classes=2MRC2|3A|…) : noms de classes uniquement */
 const KC='EPS_CLASSES_PROF';
-try{const m=/[#&?]classes=([^&]*)/.exec(location.hash+location.search);if(m){const l=decodeURIComponent(m[1]).split('|').map(x=>x.trim()).filter(x=>x&&x.length<=30).slice(0,300);if(l.length)lsSet(KC,JSON.stringify(l))}}catch(e){}
+const nettoyer=l=>(Array.isArray(l)?l:[]).map(x=>String(x).trim()).filter(x=>x&&x.length<=30);
 const listeClasses=()=>{try{const l=JSON.parse(lsGet(KC)||'[]');return Array.isArray(l)?l.filter(x=>typeof x==='string'&&x):[]}catch(e){return[]}};
+/* FUSION : les classes reçues (lien, QR) s'ajoutent à celles déjà mémorisées (élève ayant plusieurs professeurs) */
+const fusionClasses=l=>{l=nettoyer(l);if(!l.length)return listeClasses();const u=[...new Set([...listeClasses(),...l])].sort((x,y)=>x.localeCompare(y,'fr',{numeric:true})).slice(0,300);lsSet(KC,JSON.stringify(u));return u};
+/* Liste des classes transmise par le professeur dans le lien / QR du portail (#classes=2MRC2|3A|…) : noms de classes uniquement. Le paramètre est retiré de l'adresse après lecture (un rechargement ne le réimporte pas). */
+try{const m=/[#&?]classes=([^&]*)/.exec(location.hash)||/[?&]classes=([^&]*)/.exec(location.search);if(m){fusionClasses(decodeURIComponent(m[1]).split('|').slice(0,300));
+ try{const h=location.hash.replace(/([#&])classes=[^&]*&?/,'$1').replace(/[#&]$/,''),q=location.search.replace(/([?&])classes=[^&]*&?/,'$1').replace(/[?&]$/,'');history.replaceState(history.state,'',location.pathname+q+h)}catch(e){}}}catch(e){}
 const ELEVE={
  classes:listeClasses,
- definirClasses(l){l=(Array.isArray(l)?l:[]).map(x=>String(x).trim()).filter(x=>x&&x.length<=30).slice(0,300);if(l.length)lsSet(KC,JSON.stringify(l));return l},
- /* remplace le champ texte « classe » par un menu des classes du professeur (+ « Autre classe… »), s'il en a transmis une liste */
- champClasse(inp){const L=listeClasses();if(!inp||!L.length||inp.dataset.cc)return;inp.dataset.cc='1';const sel=document.createElement('select');sel.className=inp.className;sel.setAttribute('style',inp.getAttribute('style')||'');sel.setAttribute('aria-label','Classe');
+ definirClasses(l){fusionClasses(l);return listeClasses()},
+ viderClasses(){try{localStorage.removeItem(KC)}catch(e){}},
+
+ /* remplace le champ texte « classe » par un menu des classes du professeur (+ « Autre classe… »), s'il en a transmis une liste. Rappelable : met le menu à jour, ou rétablit le champ texte si la liste a été vidée. */
+ champClasse(inp){if(!inp)return;const L=listeClasses();
+  if(inp._sel){const sel=inp._sel;if(!L.length){sel.remove();inp._sel=null;inp.style.display=inp._aff||'';return}
+   const v=sel.value;sel.innerHTML='<option value="">— Choisis ta classe —</option>'+L.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')+'<option value="__autre">Autre classe…</option>';
+   sel.value=(v==='__autre'||L.includes(v))?v:'';return}
+  if(!L.length)return;const sel=document.createElement('select');sel.className=inp.className;sel.setAttribute('style',inp.getAttribute('style')||'');sel.setAttribute('aria-label','Classe');
   sel.innerHTML='<option value="">— Choisis ta classe —</option>'+L.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')+'<option value="__autre">Autre classe…</option>';
-  const aff=inp.style.display;inp.parentNode.insertBefore(sel,inp);inp.style.display='none';inp.placeholder='Ta classe';
+  const aff=inp.style.display;inp._aff=aff;inp._sel=sel;inp.parentNode.insertBefore(sel,inp);inp.style.display='none';inp.placeholder='Ta classe';
   if(inp.value&&L.includes(inp.value))sel.value=inp.value;
   sel.onchange=()=>{if(sel.value==='__autre'){inp.style.display=aff;inp.value='';inp.focus()}else{inp.style.display='none';inp.value=sel.value}};
-  if(inp.form)inp.form.addEventListener('reset',()=>setTimeout(()=>{sel.value='';inp.style.display='none';inp.value=''}))},
+  if(inp.form)inp.form.addEventListener('reset',()=>setTimeout(()=>{if(inp._sel){sel.value='';inp.style.display='none'}inp.value=''}))},
  async courant(){const id=lsGet(K);if(!id)return null;return pub((await EPS.all()).find(e=>e.id===id))},
  sansIdentification(){return lsGet(KA)==='1'},
  async definir(x){const nom=(x.nom||'').trim(),prenom=(x.prenom||'').trim();if(!nom||!prenom)throw new Error('Nom et prénom obligatoires.');

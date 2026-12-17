@@ -1,5 +1,12 @@
 [
   {
+    "v": "1.1.3",
+    "date": "2026-12-17",
+    "items": [
+      "Les classes reçues de plusieurs professeurs s’additionnent dans le menu de choix de classe (au lieu de se remplacer). Le portail élève propose aussi un bouton « 🗑 Vider la liste des classes »."
+    ]
+  },
+  {
     "v": "1.1.2",
     "date": "2026-12-17",
     "items": [
