@@ -1,5 +1,12 @@
 [
   {
+    "v": "1.1.2",
+    "date": "2026-12-17",
+    "items": [
+      "À la première ouverture, tu choisis ta classe dans la liste de ton professeur (reçue par son lien ou son QR code) au lieu de la taper. Bouton « Recevoir les classes de mon prof (QR) » si besoin."
+    ]
+  },
+  {
     "v": "1.1.1",
     "date": "2026-12-11",
     "items": [
